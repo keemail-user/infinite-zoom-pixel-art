@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>INFINITE PIXEL — worlds inside worlds</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#191b24;--line:#2c3040;--muted:#85899c;--text:#f4f5fb;--accent:#a78bfa;--accent2:#68e0c0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Inter,ui-sans-serif,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit}button{color:inherit;background:#242735;border:1px solid var(--line);border-radius:9px;padding:9px 12px;cursor:pointer;transition:.15s}button:hover{border-color:#7770b5;background:#303348}button.active{background:#51418a;border-color:#a78bfa}
+.app{height:100dvh;display:grid;grid-template-rows:62px 1fr 38px}.top{display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:#151720}.brand{font-weight:900;letter-spacing:.13em;font-size:15px}.brand span{color:var(--accent)}.sub{color:var(--muted);font-size:12px}.topright{margin-left:auto;display:flex;gap:8px;align-items:center}.workspace{min-height:0;display:grid;grid-template-columns:220px 1fr 230px}.side{background:var(--panel);padding:16px;border-right:1px solid var(--line);overflow:auto}.side.right{border-right:0;border-left:1px solid var(--line)}.section{margin-bottom:22px}.section h3{font-size:10px;letter-spacing:.16em;color:var(--muted);margin:0 0 12px;font-weight:800}.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tools button{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 6px}.palette{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.swatch{width:100%;aspect-ratio:1;border-radius:7px;border:2px solid #ffffff20;padding:0}.swatch.selected{outline:2px solid white;outline-offset:2px}.colorrow{display:flex;align-items:center;gap:9px;margin-top:12px;color:var(--muted);font-size:12px}.colorrow input{width:34px;height:30px;border:0;background:none;padding:0}.canvas-wrap{position:relative;overflow:hidden;background-color:#101116;background-image:radial-gradient(#ffffff10 1px,transparent 1px);background-size:22px 22px;touch-action:none}canvas{display:block;width:100%;height:100%;cursor:crosshair}.hud{position:absolute;left:16px;top:16px;display:flex;gap:8px;pointer-events:none}.pill{background:#191b24e8;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#c5c7d4;font-size:11px;backdrop-filter:blur(8px)}.zoomhud{position:absolute;right:16px;bottom:16px;display:flex;gap:6px}.zoomhud button{font-size:18px;width:38px;height:38px;padding:0}.hint{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#9b9eb0;background:#191b24dc;border:1px solid var(--line);padding:8px 13px;border-radius:9px;font-size:11px;white-space:nowrap;pointer-events:none}.right .stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px}.right .stat b{color:var(--text);font-weight:600}.mini{font-size:11px;color:var(--muted);line-height:1.6}.wide{width:100%;margin-top:8px}.range{width:100%;accent-color:var(--accent)}.bottom{display:flex;align-items:center;gap:18px;padding:0 16px;border-top:1px solid var(--line);color:var(--muted);font-size:11px}.bottom b{color:#c8c9d5;font-weight:600}.spacer{flex:1}.dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);display:inline-block;margin-right:6px}
+@media(max-width:850px){.workspace{grid-template-columns:62px 1fr}.side{padding:10px 7px}.side.left .section h3,.side.left .toolname,.side.left .colorrow,.side.left .mini{display:none}.tools{grid-template-columns:1fr}.tools button{font-size:17px;padding:10px 3px}.palette{grid-template-columns:repeat(2,1fr)}.side.right{display:none}.brand{font-size:12px}.sub{display:none}.top{padding:0 10px}.topright button{padding:8px}.hint{max-width:90%;white-space:normal;text-align:center}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">INFINITE<span>PIXEL</span></div><div class="sub">A canvas with worlds inside worlds.</div><div class="topright"><button id="undo">↶ Undo</button><button id="save">↓ Save</button><button id="export" class="active">Export PNG</button></div></header>
+<div class="workspace">
+<aside class="side left">
+ <section class="section"><h3>TOOLS</h3><div class="tools">
+ <button class="active" data-tool="draw" title="Draw">✎ <span class="toolname">Draw</span></button><button data-tool="erase" title="Erase">⌫ <span class="toolname">Erase</span></button><button data-tool="fill" title="Fill">▧ <span class="toolname">Fill</span></button><button data-tool="pan" title="Pan">✥ <span class="toolname">Pan</span></button>
+ </div></section>
+ <section class="section"><h3>COLOR PALETTE</h3><div class="palette" id="palette"></div><div class="colorrow">Custom <input type="color" id="custom" value="#a78bfa"></div></section>
+ <section class="section"><h3>BRUSH SIZE</h3><input class="range" id="brush" type="range" min="1" max="8" value="1"><div class="mini"><span id="brushval">1</span> pixel brush</div></section>
+ <section class="section"><h3>HOW TO EXPLORE</h3><div class="mini">Draw on the canvas. Scroll up over any pixel to enter a new editable world inside it. Scroll down to climb back out. Hold Space or use Pan to move around.</div></section>
+</aside>
+<main class="canvas-wrap" id="stage">
+ <canvas id="canvas"></canvas>
+ <div class="hud"><div class="pill" id="depth">WORLD 01</div><div class="pill" id="coords">0, 0</div></div>
+ <div class="zoomhud"><button id="zin">+</button><button id="zout">−</button><button id="home">⌂</button></div>
+ <div class="hint" id="hint">DRAW PIXELS · SCROLL INTO A PIXEL TO CREATE A NEW WORLD</div>
+</main>
+<aside class="side right">
+ <section class="section"><h3>YOUR WORLD</h3><div class="stat"><span>Depth</span><b id="depthstat">1</b></div><div class="stat"><span>Pixels painted</span><b id="painted">0</b></div><div class="stat"><span>Child worlds</span><b id="children">0</b></div><div class="stat"><span>Grid</span><b>64 × 64</b></div></section>
+ <section class="section"><h3>WORLD NAVIGATION</h3><button class="wide" id="enter">↳ Enter pixel under cursor</button><button class="wide" id="back">↰ Back one world</button><button class="wide" id="reset">⌂ Center view</button></section>
+ <section class="section"><h3>PIXEL WORLD</h3><p class="mini">Every pixel can contain a complete 64 × 64 artwork. There is no fixed maximum depth — keep zooming, creating, and exploring.</p><p class="mini">Your artwork stays nested in its parent pixel, so zooming back out reveals the bigger picture exactly as you left it.</p></section>
+</aside>
+</div>
+<footer class="bottom"><span><i class="dot"></i>LOCAL CANVAS</span><span>64 × 64 GRID</span><span id="status">Ready to create</span><span class="spacer"></span><span><b>Wheel</b> zoom · <b>Space + drag</b> pan · <b>Ctrl/⌘ + Z</b> undo</span></footer>
+</div>
+<script>
+(()=>{
+const N=64,canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d',{alpha:false}),stage=document.getElementById('stage');
+const colors=['#111827','#ffffff','#f87171','#fb923c','#fbbf24','#a3e635','#34d399','#2dd4bf','#38bdf8','#818cf8','#a78bfa','#e879f9','#f472b6','#a16207','#78716c','#475569','#1e3a8a','#14532d','#7f1d1d','#fef3c7'];
+let root=makeWorld(),world=root,stack=[],depth=1,tool='draw',color='#a78bfa',brush=1,scale=1,ox=0,oy=0,space=false,drag=null,lastCell={x:32,y:32},history=[],paintCount=0;
+function makeWorld(){return {pixels:new Map(),children:new Map()}}
+function key(x,y){return x+','+y}
+function resize(){const r=stage.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(r.width*dpr);canvas.height=Math.round(r.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw()}
+new ResizeObserver(resize).observe(stage);
+function saveHistory(){history.push({world,pixels:new Map(world.pixels),children:new Map(world.children),paintCount});if(history.length>80)history.shift()}
+function countPixels(w){let n=w.pixels.size;for(const c of w.children.values())n+=countPixels(c);return n}
+function countChildren(w){let n=w.children.size;for(const c of w.children.values())n+=countChildren(c);return n}
+function draw(){
+ const w=stage.clientWidth,h=stage.clientHeight,cell=Math.min(w,h)*.72/N*scale;
+ ctx.fillStyle='#101116';ctx.fillRect(0,0,w,h);
+ const left=w/2+ox-N*cell/2,top=h/2+oy-N*cell/2;
+ const x0=Math.max(0,Math.floor((-left)/cell)),x1=Math.min(N,Math.ceil((w-left)/cell));
+ const y0=Math.max(0,Math.floor((-top)/cell)),y1=Math.min(N,Math.ceil((h-top)/cell));
+ ctx.imageSmoothingEnabled=false;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+  const k=key(x,y),px=left+x*cell,py=top+y*cell,child=world.children.get(k),v=world.pixels.get(k);
+  ctx.fillStyle=v||'#252836';ctx.fillRect(px,py,Math.ceil(cell+.4),Math.ceil(cell+.4));
+  if(child){ctx.fillStyle='rgba(167,139,250,.24)';ctx.fillRect(px,py,cell,cell);if(cell>5){ctx.strokeStyle='#c4b5fd';ctx.lineWidth=Math.max(1,cell*.035);ctx.strokeRect(px+1,py+1,cell-2,cell-2)}}
+  if(cell>=5){ctx.strokeStyle='rgba(10,12,20,.48)';ctx.lineWidth=Math.max(.5,cell*.018);ctx.strokeRect(px,py,cell,cell)}
+ }
+ if(cell<5){ctx.fillStyle='#a78bfa';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('ZOOM IN TO DRAW',w/2,h/2)}
+ document.getElementById('depth').textContent='WORLD '+String(depth).padStart(2,'0');
+ document.getElementById('depthstat').textContent=depth;
+ document.getElementById('painted').textContent=countPixels(root).toLocaleString();
+ document.getElementById('children').textContent=countChildren(root).toLocaleString();
+}
+function cellAt(clientX,clientY){const r=canvas.getBoundingClientRect(),cell=Math.min(r.width,r.height)*.72/N*scale,left=r.width/2+ox-N*cell/2,top=r.height/2+oy-N*cell/2;return{x:Math.floor((clientX-r.left-left)/cell),y:Math.floor((clientY-r.top-top)/cell)}}
+function centerOn(x,y){const cell=Math.min(stage.clientWidth,stage.clientHeight)*.72/N;ox=-(x+.5-N/2)*cell;oy=-(y+.5-N/2)*cell;scale=1}
+function enter(x,y){if(x<0||y<0||x>=N||y>=N)return;const k=key(x,y);saveHistory();stack.push({world,x,y,scale,ox,oy});if(!world.children.has(k))world.children.set(k,makeWorld());world=world.children.get(k);depth++;scale=1;ox=0;oy=0;lastCell={x:32,y:32};draw();document.getElementById('status').textContent='Entered a new pixel world'}
+function back(){if(!stack.length)return;const s=stack.pop();world=s.world;depth--;scale=s.scale;ox=s.ox;oy=s.oy;draw();document.getElementById('status').textContent='Returned to parent world'}
+function zoom(factor,x=stage.clientWidth/2,y=stage.clientHeight/2){const old=scale;scale=Math.max(.08,Math.min(120,scale*factor));const ratio=scale/old;ox=(ox-(x-stage.clientWidth/2)) * ratio+(x-stage.clientWidth/2);oy=(oy-(y-stage.clientHeight/2))*ratio+(y-stage.clientHeight/2);if(scale>7){const p=cellAt(stage.getBoundingClientRect().left+x,stage.getBoundingClientRect().top+y);if(p.x>=0&&p.y>=0&&p.x<N&&p.y<N){enter(p.x,p.y);return}}if(scale<.18&&stack.length){back();return}draw()}
+function paint(x,y){if(x<0||y<0||x>=N||y>=N)return;saveHistory();for(let yy=0;yy<brush;yy++)for(let xx=0;xx<brush;xx++){const px=x+xx,py=y+yy;if(px>=N||py>=N)continue;const k=key(px,py);if(tool==='erase')world.pixels.delete(k);else if(tool==='fill'){const old=world.pixels.get(k)||'#252836';flood(px,py,old,color);return}else world.pixels.set(k,color)}draw()}
+function flood(sx,sy,old,next){if(old===next)return;const q=[[sx,sy]],seen=new Set();while(q.length){const [x,y]=q.pop(),k=key(x,y);if(x<0||y<0||x>=N||y>=N||seen.has(k)||(world.pixels.get(k)||'#252836')!==old)continue;seen.add(k);world.pixels.set(k,next);q.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])}}
+function pointer(e){const p=cellAt(e.clientX,e.clientY);lastCell=p;document.getElementById('coords').textContent=p.x+', '+p.y;if(p.x>=0&&p.y>=0&&p.x<N&&p.y<N)return p;return null}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);const p=pointer(e);if(space||tool==='pan'||e.button===1){drag={pan:true,x:e.clientX,y:e.clientY,ox,oy};canvas.style.cursor='grabbing'}else if(p&&(tool==='draw'||tool==='erase'||tool==='fill')){drag={pan:false};paint(p.x,p.y)}});
+canvas.addEventListener('pointermove',e=>{const p=pointer(e);if(drag?.pan){ox=drag.ox+e.clientX-drag.x;oy=drag.oy+e.clientY-drag.y;draw()}else if(drag&&p&&(tool==='draw'||tool==='erase'))paint(p.x,p.y)});
+canvas.addEventListener('pointerup',()=>{drag=null;canvas.style.cursor='crosshair'});canvas.addEventListener('pointercancel',()=>drag=null);
+stage.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.22:1/1.22,e.clientX-stage.getBoundingClientRect().left,e.clientY-stage.getBoundingClientRect().top)},{passive:false});
+window.addEventListener('keydown',e=>{if(e.code==='Space'){space=true;e.preventDefault()}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo()}if(e.key==='Escape')back()});window.addEventListener('keyup',e=>{if(e.code==='Space')space=false});
+function undo(){const s=history.pop();if(!s)return;world=s.world;world.pixels=s.pixels;world.children=s.children;paintCount=s.paintCount;draw();document.getElementById('status').textContent='Undid last action'}
+document.getElementById('undo').onclick=undo;
+document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{tool=b.dataset.tool;document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x===b));document.getElementById('status').textContent=tool[0].toUpperCase()+tool.slice(1)+' tool selected'});
+function setColor(c){color=c;document.querySelectorAll('.swatch').forEach(b=>b.classList.toggle('selected',b.dataset.color===c))}
+const pal=document.getElementById('palette');colors.forEach(c=>{const b=document.createElement('button');b.className='swatch';b.style.background=c;b.dataset.color=c;b.title=c;b.onclick=()=>{setColor(c);document.getElementById('custom').value=c};pal.appendChild(b)});setColor(color);
+document.getElementById('custom').oninput=e=>setColor(e.target.value);
+document.getElementById('brush').oninput=e=>{brush=+e.target.value;document.getElementById('brushval').textContent=brush};
+document.getElementById('zin').onclick=()=>zoom(1.7);document.getElementById('zout').onclick=()=>zoom(1/1.7);document.getElementById('home').onclick=()=>{scale=1;ox=0;oy=0;draw()};document.getElementById('reset').onclick=()=>{scale=1;ox=0;oy=0;draw()};document.getElementById('back').onclick=back;document.getElementById('enter').onclick=()=>enter(lastCell.x,lastCell.y);
+function serialize(w){return {pixels:[...w.pixels],children:[...w.children].map(([k,v])=>[k,serialize(v)])}}
+document.getElementById('save').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,world:serialize(root)},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='infinite-pixel-world.json';a.click();URL.revokeObjectURL(a.href);document.getElementById('status').textContent='World saved as JSON'};
+function renderPNG(w){const c=document.createElement('canvas');c.width=N;c.height=N;const g=c.getContext('2d');g.fillStyle='#252836';g.fillRect(0,0,N,N);for(const [k,v] of w.pixels){const [x,y]=k.split(',').map(Number);g.fillStyle=v;g.fillRect(x,y,1,1)}return c}
+document.getElementById('export').onclick=()=>{const c=renderPNG(world),a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='pixel-world-depth-'+depth+'.png';a.click();document.getElementById('status').textContent='Current world exported as PNG'};
+resize();
+})();
+</script>
+</body>
+</html>
